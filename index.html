@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>粒子物理实验数据管理平台 · 原型</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#21262d; --border:#30363d;
+  --text:#c9d1d9; --muted:#8b949e;
+  --blue:#58a6ff; --green:#3fb950; --amber:#d29922; --red:#f85149; --purple:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.5;
+}
+a{color:var(--blue);text-decoration:none}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:11px 18px;background:var(--panel);border-bottom:0.5px solid var(--border);
+  position:sticky;top:0;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,var(--blue),var(--purple));}
+.brand b{font-weight:500;font-size:14px}
+.brand .chip{padding:2px 8px;border:0.5px solid var(--border);border-radius:10px;color:var(--purple);font-size:11px}
+.controls{display:flex;align-items:center;gap:10px}
+.controls select,.controls input{
+  background:var(--bg);border:0.5px solid var(--border);color:var(--text);
+  border-radius:6px;padding:6px 10px;font-size:12px;font-family:inherit;outline:none;
+}
+.controls input{width:230px}
+.status-pill{padding:4px 10px;border-radius:12px;background:rgba(63,185,80,.15);color:var(--green);font-size:11px;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:0 14px;background:var(--bg);border-bottom:0.5px solid var(--border);overflow-x:auto}
+.tab{padding:9px 13px;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+.tab.active{color:var(--text);border-bottom-color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 18px 4px}
+.kpi{background:var(--panel);border:0.5px solid var(--border);border-radius:8px;padding:12px 14px}
+.kpi .lbl{color:var(--muted);font-size:11px}
+.kpi .val{font-size:23px;font-weight:500;margin-top:4px}
+.kpi .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:14px;padding:14px 18px 28px}
+.sidebar{background:var(--panel);border:0.5px solid var(--border);border-radius:8px;padding:14px;align-self:start}
+.sidebar h3{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:10px}
+.exp{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:4px;border:0.5px solid transparent}
+.exp:hover{background:var(--panel2)}
+.exp.active{background:var(--panel2);border-color:var(--border)}
+.exp .nm{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%}
+.exp .meta{font-size:11px;color:var(--muted)}
+.content{min-width:0}
+.view{display:none}
+.view.active{display:block}
+.card{background:var(--panel);border:0.5px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h2{font-size:14px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fchip{padding:4px 11px;border:0.5px solid var(--border);border-radius:14px;cursor:pointer;font-size:12px;color:var(--muted)}
+.fchip.active{background:var(--panel2);color:var(--text);border-color:var(--blue)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{text-align:left;color:var(--muted);font-weight:400;font-size:11px;padding:8px 10px;border-bottom:0.5px solid var(--border)}
+tbody td{padding:9px 10px;border-bottom:0.5px solid var(--panel2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+.id-cell{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue)}
+.q{font-weight:500}
+.q.GOOD{color:var(--green)} .q.SUSPECT{color:var(--amber)} .q.BAD{color:var(--red)}
+.bar{height:12px;border-radius:4px;overflow:hidden;display:flex;background:var(--panel2)}
+.bar > span{display:block;height:100%}
+.legend{display:flex;gap:14px;font-size:11px;margin-top:8px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vbars{display:flex;align-items:flex-end;gap:18px;height:140px;padding:10px 4px 0}
+.vbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.vbar .col{width:100%;background:var(--blue);border-radius:4px 4px 0 0}
+.vbar .cap{font-size:11px;color:var(--muted)}
+.pipeline{display:flex;align-items:center;gap:12px;padding:10px;border:0.5px solid var(--border);border-radius:8px;margin-bottom:8px}
+.pipeline .nm{width:140px;font-weight:500}
+.pipeline .stage{flex:1;font-size:11px;color:var(--muted)}
+.progress{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;width:160px}
+.progress > span{display:block;height:100%;background:var(--blue)}
+.tag{padding:2px 8px;border-radius:10px;font-size:11px}
+.tag.done{background:rgba(63,185,80,.15);color:var(--green)}
+.tag.run{background:rgba(88,166,255,.15);color:var(--blue)}
+.tag.err{background:rgba(248,81,73,.15);color:var(--red)}
+.tag.wait{background:rgba(210,153,34,.15);color:var(--amber)}
+.acc-row{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-bottom:0.5px solid var(--panel2)}
+.acc-row .g{font-weight:500}
+.acc-row .p{font-size:11px;color:var(--muted)}
+.drawer{position:fixed;top:0;right:0;height:100%;width:380px;background:var(--panel);border-left:0.5px solid var(--border);
+  transform:translateX(100%);transition:transform .22s ease;z-index:40;overflow-y:auto;padding:18px}
+.drawer.open{transform:translateX(0)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none}
+.overlay.show{display:block}
+.drawer h2{font-size:15px;font-weight:500;margin-bottom:4px}
+.drawer .did{font-family:ui-monospace,monospace;color:var(--blue);font-size:12px}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:8px 10px;margin:14px 0;font-size:12px}
+.kv .k{color:var(--muted)}
+.lineage{margin-top:6px}
+.lineage .step{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:12px}
+.lineage .step .n{width:18px;height:18px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--blue)}
+.lineage .arrow{color:var(--muted);margin-left:8px}
+.close{position:absolute;top:14px;right:16px;cursor:pointer;color:var(--muted);font-size:18px}
+.foot{padding:14px 18px 30px;color:var(--muted);font-size:11px;border-top:0.5px solid var(--border)}
+@media(max-width:880px){.layout{grid-template-columns:1fr}.sidebar{order:2}.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"></div>
+    <b>粒子物理实验数据管理平台</b>
+    <span class="chip">原型 DEMO</span>
+  </div>
+  <div class="controls">
+    <select id="expSelect">
+      <option value="ALL">全部实验</option>
+      <option value="ATLAS">ATLAS</option>
+      <option value="CMS">CMS</option>
+      <option value="LHCb">LHCb</option>
+      <option value="ALICE">ALICE</option>
+    </select>
+    <input id="search" type="text" placeholder="搜索数据集 / Run / 格式…">
+    <span class="status-pill" id="runPill">● 37 活跃运行</span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <div class="tab active" data-view="datasets">数据集</div>
+  <div class="tab" data-view="runs">运行记录</div>
+  <div class="tab" data-view="dq">数据质量</div>
+  <div class="tab" data-view="storage">存储分布</div>
+  <div class="tab" data-view="pipelines">处理流水线</div>
+  <div class="tab" data-view="access">访问授权</div>
+</nav>
+
+<section class="kpis" id="kpis"></section>
+
+<main class="layout">
+  <aside class="sidebar">
+    <h3>实验合作组</h3>
+    <div id="expList"></div>
+  </aside>
+
+  <div class="content">
+    <div id="view-datasets" class="view active">
+      <div class="card">
+        <h2>数据集目录 <span class="sub" id="dsCount" style="font-size:11px;color:var(--muted)"></span></h2>
+        <div class="filters" id="qFilters">
+          <span class="fchip active" data-q="ALL">全部质量</span>
+          <span class="fchip" data-q="GOOD">GOOD</span>
+          <span class="fchip" data-q="SUSPECT">SUSPECT</span>
+          <span class="fchip" data-q="BAD">BAD</span>
+        </div>
+        <table>
+          <thead><tr>
+            <th style="width:22%">数据集</th><th style="width:12%">类型</th><th style="width:13%">事件数</th>
+            <th style="width:12%">大小</th><th style="width:9%">格式</th><th style="width:13%">数据质量</th><th style="width:13%">更新</th>
+          </tr></thead>
+          <tbody id="dsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="view-runs" class="view">
+      <div class="card">
+        <h2>运行记录 (Runs)</h2>
+        <table>
+          <thead><tr><th style="width:12%">Run</th><th style="width:14%">实验</th><th style="width:14%">对撞模式</th>
+          <th style="width:16%">开始时间</th><th style="width:12%">状态</th><th style="width:14%">事件数</th><th style="width:18%">产出</th></tr></thead>
+          <tbody id="runsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="view-dq" class="view">
+      <div class="grid2">
+        <div class="card"><h2>整体质量分布</h2><div id="dqBar"></div><div class="legend" id="dqLegend"></div></div>
+        <div class="card"><h2>各实验质量占比</h2><div id="dqExp"></div></div>
+      </div>
+    </div>
+
+    <div id="view-storage" class="view">
+      <div class="grid2">
+        <div class="card"><h2>存储分层 (PB)</h2><div class="vbars" id="tierBars"></div></div>
+        <div class="card"><h2>各实验已存体量 (TB)</h2><div class="vbars" id="expBars"></div></div>
+      </div>
+    </div>
+
+    <div id="view-pipelines" class="view">
+      <div class="card"><h2>处理流水线状态</h2><div id="pipeList"></div></div>
+    </div>
+
+    <div id="view-access" class="view">
+      <div class="card"><h2>访问授权</h2><div id="accList"></div></div>
+    </div>
+  </div>
+</main>
+
+<div class="foot">
+  示例原型 · 数据为演示用途，非真实实验数据 · 源码与部署见
+  <a href="https://github.com/Wadesha/particle-physics-data-platform" target="_blank">GitHub 仓库</a>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer">
+  <span class="close" id="drawerClose">×</span>
+  <div id="drawerBody"></div>
+</aside>
+
+<script>
+const EXP = {
+  ATLAS:{color:"var(--blue)",status:"在线"},
+  CMS:{color:"var(--blue)",status:"在线"},
+  LHCb:{color:"var(--amber)",status:"维护"},
+  ALICE:{color:"var(--blue)",status:"在线"}
+};
+const DATASETS = [
+  {id:"DS-ATLAS-R4830",exp:"ATLAS",type:"物理数据",events:1.3e9,size:3.6,fmt:"ROOT",q:"GOOD",run:"4830",date:"2026-08-05",desc:"pp 13.6 TeV 物理数据流，径迹与量能器完好"},
+  {id:"DS-ATLAS-R4821",exp:"ATLAS",type:"物理数据",events:1.2e9,size:3.4,fmt:"ROOT",q:"GOOD",run:"4821",date:"2026-08-04",desc:"pp 碰撞主物理流，触发判选正常"},
+  {id:"DS-ATLAS-R4790",exp:"ATLAS",type:"物理数据",events:9.8e8,size:2.8,fmt:"ROOT",q:"GOOD",run:"4790",date:"2026-08-03",desc:"标准物理数据"},
+  {id:"DS-ATLAS-R4750",exp:"ATLAS",type:"物理数据",events:1.1e9,size:3.1,fmt:"ROOT",q:"SUSPECT",run:"4750",date:"2026-07-30",desc:"部分 luminosity block 标记异常，待复核"},
+  {id:"DS-ATLAS-CAL",exp:"ATLAS",type:"校正数据",events:7.8e7,size:0.41,fmt:"ROOT",q:"BAD",run:"4788",date:"2026-08-01",desc:"量能器校正常数越界，已隔离"},
+  {id:"DS-ATLAS-SIM12",exp:"ATLAS",type:"蒙特卡洛",events:5.2e8,size:2.0,fmt:"HDF5",q:"GOOD",run:"MC",date:"2026-07-28",desc:"Geant4 全探测器模拟"},
+  {id:"DS-CMS-R3200",exp:"CMS",type:"物理数据",events:9.1e8,size:2.2,fmt:"ROOT",q:"GOOD",run:"3200",date:"2026-08-05",desc:"CMS 物理流"},
+  {id:"DS-CMS-R3180",exp:"CMS",type:"物理数据",events:8.9e8,size:2.1,fmt:"ROOT",q:"SUSPECT",run:"3180",date:"2026-08-04",desc:"HCAL 噪声偏高，DQ 标记待定"},
+  {id:"DS-CMS-R3155",exp:"CMS",type:"物理数据",events:7.6e8,size:1.9,fmt:"ROOT",q:"GOOD",run:"3155",date:"2026-08-02",desc:"标准物理数据"},
+  {id:"DS-CMS-RAW22",exp:"CMS",type:"原始数据",events:1.5e9,size:5.2,fmt:"RAW",q:"GOOD",run:"3220",date:"2026-07-29",desc:"未重建原始事件"},
+  {id:"DS-CMS-SIM07",exp:"CMS",type:"蒙特卡洛",events:4.1e8,size:1.6,fmt:"ROOT",q:"GOOD",run:"MC",date:"2026-07-25",desc:"探测器模拟样本"},
+  {id:"DS-CMS-CAL03",exp:"CMS",type:"校正数据",events:6.4e7,size:0.33,fmt:"ROOT",q:"GOOD",run:"-",date:"2026-07-20",desc:"校准常数集"},
+  {id:"DS-LHCB-R2225",exp:"LHCb",type:"物理数据",events:3.4e8,size:1.3,fmt:"ROOT",q:"GOOD",run:"2225",date:"2026-08-05",desc:"b-物理专用流"},
+  {id:"DS-LHCB-R2210",exp:"LHCb",type:"物理数据",events:3.2e8,size:1.2,fmt:"ROOT",q:"GOOD",run:"2210",date:"2026-08-01",desc:"标准物理数据"},
+  {id:"DS-LHCB-R2190",exp:"LHCb",type:"物理数据",events:2.98e8,size:1.1,fmt:"ROOT",q:"SUSPECT",run:"2190",date:"2026-07-31",desc:"VELO 模块温漂，待评估"},
+  {id:"DS-LHCB-RAW05",exp:"LHCb",type:"原始数据",events:5.1e8,size:2.4,fmt:"RAW",q:"GOOD",run:"2230",date:"2026-07-27",desc:"原始事件"},
+  {id:"DS-LHCB-SIM09",exp:"LHCb",type:"蒙特卡洛",events:4.5e8,size:1.8,fmt:"HDF5",q:"GOOD",run:"MC",date:"2026-08-03",desc:"模拟样本"},
+  {id:"DS-ALICE-R775",exp:"ALICE",type:"物理数据",events:1.6e9,size:5.0,fmt:"ROOT",q:"SUSPECT",run:"775",date:"2026-08-05",desc:"重离子流，部分 TPC 区域饱和"},
+  {id:"DS-ALICE-RAW",exp:"ALICE",type:"原始数据",events:2.0e9,size:6.7,fmt:"RAW",q:"GOOD",run:"771",date:"2026-08-02",desc:"Pb-Pb 原始事件"},
+  {id:"DS-ALICE-R760",exp:"ALICE",type:"物理数据",events:1.4e9,size:4.6,fmt:"ROOT",q:"GOOD",run:"760",date:"2026-07-26",desc:"标准物理数据"},
+  {id:"DS-ALICE-R750",exp:"ALICE",type:"物理数据",events:1.2e9,size:4.1,fmt:"ROOT",q:"BAD",run:"750",date:"2026-07-18",desc:"径迹重建异常，已封锁"},
+  {id:"DS-ALICE-SIM04",exp:"ALICE",type:"蒙特卡洛",events:3.8e8,size:1.5,fmt:"HDF5",q:"GOOD",run:"MC",date:"2026-07-22",desc:"模拟样本"}
+];
+
+const state={tab:"datasets",exp:"ALL",q:"ALL",search:""};
+
+const fmtEvents=n=> n>=1e9 ? (n/1e9).toFixed(1)+"B" : (n/1e6).toFixed(0)+"M";
+const fmtSize=t=> t>=1 ? t.toFixed(1)+" TB" : (t*1000).toFixed(0)+" GB";
+const qColor=q=>({GOOD:"var(--green)",SUSPECT:"var(--amber)",BAD:"var(--red)"})[q];
+
+function filtered(){
+  return DATASETS.filter(d=>
+    (state.exp==="ALL"||d.exp===state.exp) &&
+    (state.q==="ALL"||d.q===state.q) &&
+    (state.search===""|| (d.id+d.exp+d.type+d.fmt+d.run).toLowerCase().includes(state.search.toLowerCase()))
+  );
+}
+
+function renderKPIs(){
+  const f=filtered();
+  const totalSize=f.reduce((s,d)=>s+d.size,0);
+  const bad=f.filter(d=>d.q==="BAD").length;
+  const runs=f.filter(d=>d.run!=="MC"&&d.run!=="-").length;
+  const cards=[
+    {lbl:"数据集总数",val:f.length.toLocaleString(),sub:"当前筛选范围"},
+    {lbl:"存储总量",val:totalSize.toFixed(1)+" TB",sub:"筛选集合占用"},
+    {lbl:"关联运行",val:runs,sub:"物理/原始运行"},
+    {lbl:"待处理异常",val:bad,sub:"BAD 数据集",warn:bad>0}
+  ];
+  document.getElementById("kpis").innerHTML=cards.map(c=>
+    `<div class="kpi"><div class="lbl">${c.lbl}</div><div class="val" ${c.warn?'style="color:var(--amber)"':''}>${c.val}</div><div class="sub">${c.sub}</div></div>`
+  ).join("");
+}
+
+function renderTable(){
+  const f=filtered();
+  document.getElementById("dsCount").textContent=`共 ${f.length} 个`;
+  document.getElementById("dsBody").innerHTML=f.map(d=>
+    `<tr data-id="${d.id}">
+      <td class="id-cell" title="${d.id}">${d.id}</td>
+      <td>${d.type}</td><td>${fmtEvents(d.events)}</td>
+      <td>${fmtSize(d.size)}</td><td>${d.fmt}</td>
+      <td class="q ${d.q}">● ${d.q}</td><td>${d.date.slice(5)}</td>
+    </tr>`).join("") || `<tr><td colspan="7" style="color:var(--muted);padding:18px;text-align:center">无匹配数据集</td></tr>`;
+  document.querySelectorAll("#dsBody tr[data-id]").forEach(tr=>
+    tr.addEventListener("click",()=>openDrawer(tr.dataset.id)));
+}
+
+function renderExperiments(){
+  const list=Object.keys(EXP).map(k=>{
+    const cnt=DATASETS.filter(d=>d.exp===k).length;
+    const active=state.exp===k?"active":"";
+    return `<div class="exp ${active}" data-exp="${k}">
+      <div class="nm"><span class="dot" style="background:${EXP[k].color}"></span>${k}</div>
+      <div class="meta">${cnt} · ${EXP[k].status}</div></div>`;
+  }).join("");
+  const all=`<div class="exp ${state.exp==="ALL"?"active":""}" data-exp="ALL"><div class="nm"><span class="dot" style="background:var(--text)"></span>全部</div><div class="meta">${DATASETS.length}</div></div>`;
+  document.getElementById("expList").innerHTML=all+list;
+  document.querySelectorAll("#expList .exp").forEach(el=>
+    el.addEventListener("click",()=>{
+      state.exp=el.dataset.exp;
+      document.getElementById("expSelect").value=state.exp;
+      renderAll();
+    }));
+}
+
+function renderRuns(){
+  const runs=DATASETS.filter(d=>d.run!=="MC"&&d.run!=="-").map(d=>{
+    const st=d.q==="BAD"?"异常":(d.q==="SUSPECT"?"复核中":"完成");
+    const mode=d.exp==="ALICE"?"Pb-Pb":(d.exp==="LHCb"?"pp":"pp 13.6 TeV");
+    const tag=d.q==="BAD"?"err":(d.q==="SUSPECT"?"wait":"done");
+    return `<tr><td class="id-cell">${d.run}</td><td>${d.exp}</td><td>${mode}</td>
+      <td>${d.date} 08:00</td><td><span class="tag ${tag}">${st}</span></td>
+      <td>${fmtEvents(d.events)}</td><td>${fmtSize(d.size)}</td></tr>`;
+  }).join("");
+  document.getElementById("runsBody").innerHTML=runs;
+}
+
+function renderDQ(){
+  const f=filtered();
+  const c={GOOD:0,SUSPECT:0,BAD:0};
+  f.forEach(d=>c[d.q]++);
+  const tot=f.length||1;
+  const seg={GOOD:"var(--green)",SUSPECT:"var(--amber)",BAD:"var(--red)"};
+  document.getElementById("dqBar").innerHTML=
+    `<div class="bar">${["GOOD","SUSPECT","BAD"].map(k=>`<span style="width:${c[k]/tot*100}%;background:${seg[k]}"></span>`).join("")}</div>`;
+  document.getElementById("dqLegend").innerHTML=
+    ["GOOD","SUSPECT","BAD"].map(k=>`<span><i style="background:${seg[k]}"></i>${k} ${c[k]} (${Math.round(c[k]/tot*100)}%)</span>`).join("");
+  const exps=Object.keys(EXP);
+  document.getElementById("dqExp").innerHTML=exps.map(k=>{
+    const ef=f.filter(d=>d.exp===k); const eg=ef.filter(d=>d.q==="GOOD").length;
+    const pct=ef.length?Math.round(eg/ef.length*100):0;
+    return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>${k}</span><span style="color:var(--muted)">${pct}% GOOD</span></div>
+      <div class="bar"><span style="width:${pct}%;background:var(--green)"></span></div></div>`;
+  }).join("");
+}
+
+function renderStorage(){
+  const tiers=[{n:"Tier-0",v:22,c:"var(--blue)"},{n:"Tier-1",v:31,c:"var(--purple)"},{n:"Tier-2",v:31,c:"var(--green)"}];
+  const maxT=Math.max(...tiers.map(t=>t.v));
+  document.getElementById("tierBars").innerHTML=tiers.map(t=>
+    `<div class="vbar"><div class="col" style="height:${t.v/maxT*120}px;background:${t.c}"></div><div class="cap">${t.n}<br>${t.v} PB</div></div>`).join("");
+  const exps=Object.keys(EXP);
+  const vols=exps.map(k=>({n:k,v:DATASETS.filter(d=>d.exp===k).reduce((s,d)=>s+d.size,0)}));
+  const maxV=Math.max(...vols.map(v=>v.v));
+  document.getElementById("expBars").innerHTML=vols.map(v=>
+    `<div class="vbar"><div class="col" style="height:${v.v/maxV*120}px;background:${EXP[v.n].color}"></div><div class="cap">${v.n}<br>${v.v.toFixed(1)} TB</div></div>`).join("");
+}
+
+function renderPipelines(){
+  const pipes=[
+    {nm:"Tier-0 在线重建",stage:"RAW → AOD",p:100,t:"done"},
+    {nm:"格式转换 ROOT↔HDF5",stage:"跨格式导出",p:78,t:"run"},
+    {nm:"数据质量巡检 DQ",stage:"BAD/SUSPECT 标记",p:64,t:"run"},
+    {nm:"Tier-1/2 副本同步",stage:"全球 14 站点",p:91,t:"run"},
+    {nm:"LHCb 维护重处理",stage:"温漂数据重跑",p:22,t:"wait"},
+    {nm:"ALICE R750 修复",stage:"径迹重建异常",p:0,t:"err"}
+  ];
+  document.getElementById("pipeList").innerHTML=pipes.map(p=>
+    `<div class="pipeline"><div class="nm">${p.nm}</div>
+      <div class="stage">${p.stage}</div>
+      <div class="progress"><span style="width:${p.p}%;background:${p.t==="err"?"var(--red)":p.t==="wait"?"var(--amber)":"var(--blue)"}"></span></div>
+      <span class="tag ${p.t}">${p.p===0?"阻塞":p.p+"%"}</span></div>`).join("");
+}
+
+function renderAccess(){
+  const acc=[
+    {g:"ATLAS 物理组",p:"读写",m:"1,240 人",e:"ATLAS"},
+    {g:"CMS 分析组",p:"读写",m:"980 人",e:"CMS"},
+    {g:"LHCb 合作组",p:"只读",m:"1,010 人",e:"LHCb"},
+    {g:"ALICE 校订组",p:"管理",m:"640 人",e:"ALICE"},
+    {g:"公共开放数据",p:"只读",m:"匿名",e:"ALL"},
+    {g:"系统管理员",p:"管理",m:"12 人",e:"ALL"}
+  ];
+  document.getElementById("accList").innerHTML=acc.map(a=>
+    `<div class="acc-row"><div><div class="g">${a.g}</div><div class="p">${a.e} · ${a.m}</div></div>
+      <span class="tag ${a.p==="管理"?"err":a.p==="读写"?"run":"done"}">${a.p}</span></div>`).join("");
+}
+
+function openDrawer(id){
+  const d=DATASETS.find(x=>x.id===id);
+  const sites=["CERN (Tier-0)","网格 Wigner (Tier-1)","PIC Barcelona (Tier-1)","本地 Tier-2 ×3"];
+  document.getElementById("drawerBody").innerHTML=`
+    <h2>数据集详情</h2><div class="did">${d.id}</div>
+    <div class="kv">
+      <div class="k">实验</div><div>${d.exp}</div>
+      <div class="k">类型</div><div>${d.type}</div>
+      <div class="k">事件数</div><div>${d.events.toLocaleString()}</div>
+      <div class="k">大小</div><div>${fmtSize(d.size)}</div>
+      <div class="k">格式</div><div>${d.fmt}</div>
+      <div class="k">数据质量</div><div class="q ${d.q}" style="font-weight:500">● ${d.q}</div>
+      <div class="k">Run</div><div>${d.run}</div>
+      <div class="k">更新</div><div>${d.date}</div>
+    </div>
+    <div style="margin:6px 0 4px;color:var(--muted);font-size:12px">说明</div>
+    <div style="font-size:12px;margin-bottom:10px">${d.desc}</div>
+    <div style="margin:6px 0 4px;color:var(--muted);font-size:12px">数据血缘 / 来源</div>
+    <div class="lineage">
+      <div class="step"><span class="n">1</span>探测器 DAQ 采集<span class="arrow">→</span></div>
+      <div class="step"><span class="n">2</span>Tier-0 在线重建<span class="arrow">→</span></div>
+      <div class="step"><span class="n">3</span>元数据编目 (Rucio)<span class="arrow">→</span></div>
+      <div class="step"><span class="n">4</span>副本分布 ${sites.length} 站点</div>
+    </div>
+    <div style="margin:14px 0 4px;color:var(--muted);font-size:12px">副本位置</div>
+    <div style="font-size:12px">${sites.join(" · ")}</div>`;
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("overlay").classList.add("show");
+}
+function closeDrawer(){
+  document.getElementById("drawer").classList.remove("open");
+  document.getElementById("overlay").classList.remove("show");
+}
+
+function renderAll(){
+  renderKPIs();renderExperiments();renderTable();
+  if(state.tab==="runs")renderRuns();
+  if(state.tab==="dq")renderDQ();
+  if(state.tab==="storage")renderStorage();
+  if(state.tab==="pipelines")renderPipelines();
+  if(state.tab==="access")renderAccess();
+}
+
+document.getElementById("expSelect").addEventListener("change",e=>{state.exp=e.target.value;renderAll();});
+document.getElementById("search").addEventListener("input",e=>{state.search=e.target.value;renderAll();});
+document.querySelectorAll("#qFilters .fchip").forEach(c=>
+  c.addEventListener("click",()=>{
+    document.querySelectorAll("#qFilters .fchip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active");state.q=c.dataset.q;renderAll();
+  }));
+document.querySelectorAll("#tabs .tab").forEach(t=>
+  t.addEventListener("click",()=>{
+    document.querySelectorAll("#tabs .tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");state.tab=t.dataset.view;
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    document.getElementById("view-"+state.tab).classList.add("active");
+    renderAll();
+  }));
+document.getElementById("drawerClose").addEventListener("click",closeDrawer);
+document.getElementById("overlay").addEventListener("click",closeDrawer);
+
+renderAll();
+</script>
+</body>
+</html>
